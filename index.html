@@ -1,10 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cino-OS | Yapay Zeka Asistanı</title>
+    <title>Cino-OS | İnternet Destekli AI Asistanı</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
         body { background-color: #0f172a; color: #f8fafc; display: flex; flex-direction: column; height: 100vh; }
@@ -22,48 +21,52 @@
 </head>
 <body>
 
-    <header>CINO-OS Yapay Zeka Asistanı</header>
+    <header>CINO-OS (İnternet Destekli AI)</header>
 
     <div class="chat-container" id="chatContainer">
-        <div class="message bot-message">Sistem aktif! Ben Cino-OS. Bana tarih, genel bilgi, saat sorabilir veya matematik işlemi yaptırabilirsin.</div>
+        <div class="message bot-message">Sistem aktif! Ben Cino-OS. Bana merak ettiğin her şeyi sorabilirsin, senin için internetten araştırıp yanıtlayacağım.</div>
     </div>
 
     <div class="input-container">
-        <input type="text" id="userInput" placeholder="Bir şeyler yazın..." onkeydown="if(event.key === 'Enter') sendMessage()">
+        <input type="text" id="userInput" placeholder="Bir şeyler sorun veya matematik işlemi yazın..." onkeydown="if(event.key === 'Enter') sendMessage()">
         <button onclick="sendMessage()">Gönder</button>
     </div>
 
     <script>
-        function sendMessage() {
+        async function sendMessage() {
             const input = document.getElementById('userInput');
             const chat = document.getElementById('chatContainer');
             const text = input.value.trim();
 
             if (!text) return;
 
-            // Kullanıcı mesajı
-            const userDiv = document.createElement('div');
-            userDiv.className = 'message user-message';
-            userDiv.innerText = text;
-            chat.appendChild(userDiv);
-
+            // Kullanıcı mesajı ekle
+            appendMessage(text, 'user-message');
             input.value = '';
-            chat.scrollTop = chat.scrollHeight;
 
-            // Yanıt üret
-            setTimeout(() => {
-                const botDiv = document.createElement('div');
-                botDiv.className = 'message bot-message';
-                botDiv.innerText = getSmartResponse(text);
-                chat.appendChild(botDiv);
-                chat.scrollTop = chat.scrollHeight;
-            }, 300);
+            // Bekleme mesajı ekle
+            const loadingDiv = appendMessage('İnternette araştırılıyor...', 'bot-message');
+
+            // Yanıtı getir
+            const responseText = await getSmartResponse(text);
+            loadingDiv.innerText = responseText;
+            chat.scrollTop = chat.scrollHeight;
         }
 
-        function getSmartResponse(text) {
+        function appendMessage(text, className) {
+            const chat = document.getElementById('chatContainer');
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ${className}`;
+            msgDiv.innerText = text;
+            chat.appendChild(msgDiv);
+            chat.scrollTop = chat.scrollHeight;
+            return msgDiv;
+        }
+
+        async function getSmartResponse(text) {
             const query = text.toLowerCase().trim();
 
-            // 1. Matematik Hesabı (Sadece rakamlar ve işlem sembolleri varsa)
+            // 1. Matematiksel İşlem Kontrolü
             const cleanMathQuery = query.replace(/\s+/g, '');
             if (/^[0-9+\-*/.()]+$/.test(cleanMathQuery) && cleanMathQuery.length > 0) {
                 try {
@@ -74,34 +77,40 @@
                 }
             }
 
-            // 2. Tarihi Şahsiyetler & Genel Bilgi
-            if (query.includes('fatih sultan mehmet') || query.includes('fatih') || query.includes('2. mehmed')) {
-                return "Fatih Sultan Mehmet (II. Mehmed), 1453 yılında İstanbul'u fethederken Doğu Roma (Bizans) İmparatorluğu'na son veren ve Orta Çağ'ı kapatıp Yeni Çağ'ı başlatan Osmanlı İmparatorluğu'nun 7. padişahıdır.";
+            // 2. Basit Sohbet & Kimlik Soruları
+            if (query.includes('kimsin') || query.includes('adın ne') || query.includes('ismin ne')) {
+                return "Ben Cino-OS! İnternet üzerinden bilgi araştırabilen yapay zeka tabanlı web asistanıyım.";
             }
-            if (query.includes('atartürk') || query.includes('atatürk') || query.includes('mustafa kemal')) {
-                return "Mustafa Kemal Atatürk, Türkiye Cumhuriyeti'nin kurucusu ve ilk cumhurbaşkanıdır.";
+            if (query.includes('selam') || query.includes('merhaba') || query.includes('naber')) {
+                return "Merhaba! Cino-OS sistemi çevrimiçi. Ne araştırmak istersin?";
             }
-
-            // 3. Kimlik Soruları
-            if (query.includes('kimsin') || query.includes('adın ne') || query.includes('ismin ne') || query === 'kim') {
-                return "Ben Cino-OS! Web üzerinde çalışan, hafif ve akıllı bir yapay zeka asistanıyım.";
-            }
-
-            // 4. Selamlaşma
-            if (query.includes('selam') || query.includes('merhaba') || query.includes('naber') || query.includes('nasılsın')) {
-                return "Merhaba! Cino-OS sistemi sorunsuz çalışıyor. Sana nasıl yardımcı olabilirim?";
-            }
-
-            // 5. Tarih ve Saat
             if (query.includes('saat')) {
                 return "Şu anki saat: " + new Date().toLocaleTimeString('tr-TR');
             }
-            if (query.includes('tarih') || query.includes('gün')) {
+            if (query.includes('tarih')) {
                 return "Bugünün tarihi: " + new Date().toLocaleDateString('tr-TR');
             }
 
-            // 6. Bilinmeyen Durumlar
-            return `"${text}" konusunu kaydettim! Bilgi haznemi geliştirmeye devam ediyorum. Başka bir konuda veya matematik işleminde yardımcı olabilirim.`;
+            // 3. İnternet Arama Motoru (Vikipedi API Entegrasyonu)
+            try {
+                // Arama terimini temizle ("kimdir", "nedir" gibi ekleri temizleyip ana kelimeyi ara)
+                let searchTerm = text.replace(/(kimdir|nedir|hakkında bilgi|hakkında|kim|ne)/gi, '').trim();
+                if (!searchTerm) searchTerm = text;
+
+                const url = `https://tr.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(searchTerm)}`;
+                const response = await fetch(url);
+
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.extract) {
+                        return `${data.title}: ${data.extract}`;
+                    }
+                }
+            } catch (error) {
+                console.error("Arama hatası:", error);
+            }
+
+            return `"${text}" konusu hakkında internette net bir bilgi bulamadım. Farklı bir şekilde sormayı veya bir matematik işlemi yazdırmayı deneyebilirsin.`;
         }
     </script>
 </body>
