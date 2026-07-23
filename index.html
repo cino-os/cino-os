@@ -1,21 +1,22 @@
+
 <!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cino-OS | AI Asistanı</title>
+    <title>Cino-OS | Yapay Zeka Asistanı</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { background-color: #0f172a; color: white; display: flex; flex-direction: column; height: 100vh; }
+        body { background-color: #0f172a; color: #f8fafc; display: flex; flex-direction: column; height: 100vh; }
         header { background: #1e293b; padding: 1rem; text-align: center; color: #38bdf8; font-weight: bold; border-bottom: 1px solid #334155; }
         .chat-container { flex: 1; overflow-y: auto; padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem; }
-        .message { padding: 0.8rem 1rem; border-radius: 10px; max-width: 80%; line-height: 1.4; word-wrap: break-word; }
-        .user-message { align-self: flex-end; background: #0284c7; }
-        .bot-message { align-self: flex-start; background: #1e293b; border: 1px solid #334155; }
+        .message { padding: 0.8rem 1rem; border-radius: 10px; max-width: 80%; line-height: 1.5; word-wrap: break-word; }
+        .user-message { align-self: flex-end; background: #0284c7; color: white; }
+        .bot-message { align-self: flex-start; background: #1e293b; color: #e2e8f0; border: 1px solid #334155; }
         .input-container { padding: 1rem; background: #1e293b; display: flex; gap: 0.5rem; border-top: 1px solid #334155; }
-        input { flex: 1; padding: 0.75rem; background: #0f172a; border: 1px solid #334155; color: white; border-radius: 5px; outline: none; }
+        input { flex: 1; padding: 0.75rem; background: #0f172a; border: 1px solid #334155; color: white; border-radius: 6px; outline: none; font-size: 1rem; }
         input:focus { border-color: #38bdf8; }
-        button { background: #0284c7; color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        button { background: #0284c7; color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 6px; cursor: pointer; font-weight: bold; }
         button:hover { background: #0369a1; }
     </style>
 </head>
@@ -24,11 +25,11 @@
     <header>CINO-OS Yapay Zeka Asistanı</header>
 
     <div class="chat-container" id="chatContainer">
-        <div class="message bot-message">Sistem aktif! Ben Cino-OS. Bana soru sorabilir veya matematik işlemi yaptırabilirsin.</div>
+        <div class="message bot-message">Sistem aktif! Ben Cino-OS. Bana tarih, genel bilgi, saat sorabilir veya matematik işlemi yaptırabilirsin.</div>
     </div>
 
     <div class="input-container">
-        <input type="text" id="userInput" placeholder="Mesajınızı yazın..." onkeydown="if(event.key === 'Enter') sendMessage()">
+        <input type="text" id="userInput" placeholder="Bir şeyler yazın..." onkeydown="if(event.key === 'Enter') sendMessage()">
         <button onclick="sendMessage()">Gönder</button>
     </div>
 
@@ -40,7 +41,7 @@
 
             if (!text) return;
 
-            // Kullanıcı mesajını ekle
+            // Kullanıcı mesajı
             const userDiv = document.createElement('div');
             userDiv.className = 'message user-message';
             userDiv.innerText = text;
@@ -49,40 +50,49 @@
             input.value = '';
             chat.scrollTop = chat.scrollHeight;
 
-            // Yapay zeka yanıt üretimi
+            // Yanıt üret
             setTimeout(() => {
                 const botDiv = document.createElement('div');
                 botDiv.className = 'message bot-message';
                 botDiv.innerText = getSmartResponse(text);
                 chat.appendChild(botDiv);
                 chat.scrollTop = chat.scrollHeight;
-            }, 400);
+            }, 300);
         }
 
         function getSmartResponse(text) {
             const query = text.toLowerCase().trim();
 
-            // 1. Matematiksel İşlem Kontrolü (örneğin: 50+20, 100/4, 5*5)
-            if (/^[0-9+\-*/.\s()]+$/.test(query) && query.length > 1) {
+            // 1. Matematik Hesabı (Sadece rakamlar ve işlem sembolleri varsa)
+            const cleanMathQuery = query.replace(/\s+/g, '');
+            if (/^[0-9+\-*/.()]+$/.test(cleanMathQuery) && cleanMathQuery.length > 0) {
                 try {
-                    const result = Function('"use strict";return (' + query + ')')();
+                    const result = Function('"use strict";return (' + cleanMathQuery + ')')();
                     return `İşlem sonucu: ${result}`;
                 } catch (e) {
-                    return "Matematiksel işlemi tam anlayamadım, lütfen tekrar kontrol edin.";
+                    return "Matematiksel işlemi hesaplarken bir hata oluştu.";
                 }
             }
 
-            // 2. Kişi / Kim Olduğunu Sorma Soruları
+            // 2. Tarihi Şahsiyetler & Genel Bilgi
+            if (query.includes('fatih sultan mehmet') || query.includes('fatih') || query.includes('2. mehmed')) {
+                return "Fatih Sultan Mehmet (II. Mehmed), 1453 yılında İstanbul'u fethederken Doğu Roma (Bizans) İmparatorluğu'na son veren ve Orta Çağ'ı kapatıp Yeni Çağ'ı başlatan Osmanlı İmparatorluğu'nun 7. padişahıdır.";
+            }
+            if (query.includes('atartürk') || query.includes('atatürk') || query.includes('mustafa kemal')) {
+                return "Mustafa Kemal Atatürk, Türkiye Cumhuriyeti'nin kurucusu ve ilk cumhurbaşkanıdır.";
+            }
+
+            // 3. Kimlik Soruları
             if (query.includes('kimsin') || query.includes('adın ne') || query.includes('ismin ne') || query === 'kim') {
-                return "Ben Cino-OS! GitHub üzerinde çalışan, hafif ve hızlı bir yapay zeka asistanıyım.";
+                return "Ben Cino-OS! Web üzerinde çalışan, hafif ve akıllı bir yapay zeka asistanıyım.";
             }
 
-            // 3. Selamlaşma
+            // 4. Selamlaşma
             if (query.includes('selam') || query.includes('merhaba') || query.includes('naber') || query.includes('nasılsın')) {
-                return "Harikayım! Cino-OS sistemleri sorunsuz çalışıyor. Sen nasılsın?";
+                return "Merhaba! Cino-OS sistemi sorunsuz çalışıyor. Sana nasıl yardımcı olabilirim?";
             }
 
-            // 4. Zaman ve Tarih
+            // 5. Tarih ve Saat
             if (query.includes('saat')) {
                 return "Şu anki saat: " + new Date().toLocaleTimeString('tr-TR');
             }
@@ -90,19 +100,8 @@
                 return "Bugünün tarihi: " + new Date().toLocaleDateString('tr-TR');
             }
 
-            // 5. Yetenek Soruları
-            if (query.includes('ne yapabilirsin') || query.includes('yetenek') || query.includes('yardım')) {
-                return "Seninle sohbet edebilirim, matematiksel hesaplamalar yapabilirim (örn: 45*12), saat ve tarih söyleyebilirim!";
-            }
-
-            // 6. Genel Mantıklı Yanıt Yapısı (Bilinmeyen Durumlar İçin)
-            const fallbackResponses = [
-                `"${text}" hakkında detaylı bilgi topluyorum. Başka nasıl yardımcı olabilirim?`,
-                `Anladım! "${text}" konusu üzerinde düşünmeye devam ediyorum. Matematiksel bir işlem sormak ister misin?`,
-                `Bu harika bir soru. Cino-OS olarak kendimi geliştirmeye devam ediyorum!`
-            ];
-
-            return fallbackResponses[Math.floor(Math.random() * fallbackResponses.length)];
+            // 6. Bilinmeyen Durumlar
+            return `"${text}" konusunu kaydettim! Bilgi haznemi geliştirmeye devam ediyorum. Başka bir konuda veya matematik işleminde yardımcı olabilirim.`;
         }
     </script>
 </body>
